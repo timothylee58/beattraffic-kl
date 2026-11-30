@@ -27,7 +27,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Playwright launches the built Next app at `127.0.0.1:4173`. Use `QA_CHROMIUM=/absolute/path/to/chromium` only to select an already installed browser. CI installs the browser, runs the suite, and uploads its HTML report.
+Playwright launches the built Next app at `127.0.0.1:17433`. Use `QA_CHROMIUM=/absolute/path/to/chromium` only to select an already installed browser. CI installs the browser, runs the suite, and uploads its HTML report.
 
 The suite uses desktop Chromium (1440×1000) and Pixel 7 mobile emulation. It exercises actual controls, navigation, direct reload, changing/switching stations, same-station rejection, minute refresh, cached-feed failure and missing-station recovery. Every scenario checks for uncaught browser errors. Screenshots and failure traces are in `test-results/`; the HTML report is in `playwright-report/`.
 

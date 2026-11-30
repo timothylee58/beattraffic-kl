@@ -42,6 +42,7 @@ function writeLocal(reports: DelayReport[]) {
 export async function submitDelayReport(
   line: TransitLineCode,
   severity: DelayReport['severity'],
+  includeShared = true,
 ): Promise<void> {
   const report: Omit<DelayReport, 'id'> = {
     line,
@@ -53,6 +54,8 @@ export async function submitDelayReport(
   const local = readLocal()
   const localEntry: DelayReport = { ...report, id: `local_${Date.now()}` }
   writeLocal([...local, localEntry])
+
+  if (!includeShared) return
 
   // Attempt DB write (best-effort; fails silently when table absent)
   try {
@@ -95,8 +98,8 @@ export async function fetchActiveReports(line?: TransitLineCode): Promise<DelayR
 /** Counts of active reports per line, for display in the panel. */
 export type ReportCounts = Partial<Record<TransitLineCode, number>>
 
-export async function fetchReportCounts(): Promise<ReportCounts> {
-  const reports = await fetchActiveReports()
+export async function fetchReportCounts(includeShared: boolean): Promise<ReportCounts> {
+  const reports = includeShared ? await fetchActiveReports() : readLocal()
   const counts: ReportCounts = {}
   for (const r of reports) {
     counts[r.line] = (counts[r.line] ?? 0) + 1

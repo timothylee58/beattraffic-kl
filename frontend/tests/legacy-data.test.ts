@@ -8,7 +8,7 @@ const tables = vi.hoisted(() => {
 });
 vi.mock("@/lib/blink", () => ({ blink: { db: tables, auth: {} } }));
 
-import { fetchActiveReports, submitDelayReport } from "@/lib/delayReports";
+import { fetchActiveReports, fetchReportCounts, submitDelayReport } from "@/lib/delayReports";
 import { fetchLeaderboard, recordJourney } from "@/lib/leaderboard";
 import { deleteSavedCommute, listSavedCommutes, saveCommute } from "@/lib/savedCommutes";
 
@@ -75,6 +75,13 @@ describe("delay reports", () => {
     const arg = tables.delay_reports.create.mock.calls[0]?.[0];
     expect(arg).toMatchObject({ line: "MRT_KAJANG", severity: "minor" });
     expect(arg).not.toHaveProperty("data");
+  });
+
+  it("keeps guest reports on this device without querying the private table", async () => {
+    await submitDelayReport("MRT_KAJANG", "minor", false);
+    await expect(fetchReportCounts(false)).resolves.toEqual({ MRT_KAJANG: 1 });
+    expect(tables.delay_reports.create).not.toHaveBeenCalled();
+    expect(tables.delay_reports.list).not.toHaveBeenCalled();
   });
 
   it("merges database rows with local ones", async () => {

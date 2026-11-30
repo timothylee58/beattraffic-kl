@@ -103,3 +103,19 @@ test('network outage shows sample provenance and unknown station is recoverable'
   await page.getByRole('button', { name: 'Back to Home', exact: true }).last().click()
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
+
+test('retry replaces sample stations with the recovered network in place', async ({ page }) => {
+  let recovered = false
+  await page.route('**/api/transit/network', route => recovered
+    ? route.fulfill({ json: network })
+    : route.fulfill({ status: 503, json: {} }))
+  await page.goto('/')
+  const retry = page.getByRole('button', { name: 'Retry station catalogue' })
+  await expect(retry).toBeEnabled()
+  recovered = true
+  await retry.click()
+  await expect(retry).toHaveCount(0)
+  await choose(page, 'Destination station', 'KLCC')
+  await expect(page.getByRole('combobox', { name: 'Destination station' })).toContainText('KLCC')
+  await expect(page.getByRole('link', { name: 'Journey replanner', exact: true })).toHaveAttribute('href', '/replan')
+})

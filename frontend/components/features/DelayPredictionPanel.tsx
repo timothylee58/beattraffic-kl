@@ -8,6 +8,7 @@ import { predictLineDelays, LINE_COLORS } from '../../lib/delayPrediction'
 import type { LineDelayPrediction } from '../../lib/delayPrediction'
 import { submitDelayReport, fetchReportCounts, type ReportCounts } from '../../lib/delayReports'
 import type { TransitLineCode } from '../../lib/transitData'
+import { useAuth } from '../../hooks/useAuth'
 import { trackEvent } from '../../lib/analytics'
 
 const SEVERITY_COLORS = {
@@ -31,6 +32,7 @@ function TrendIcon({ trend }: { trend: LineDelayPrediction['trend'] }) {
 }
 
 export function DelayPredictionPanel() {
+  const { isAuthenticated } = useAuth()
   const [predictions, setPredictions] = useState<LineDelayPrediction[]>([])
   const [loading, setLoading] = useState(true)
   const [reportCounts, setReportCounts] = useState<ReportCounts>({})
@@ -38,9 +40,9 @@ export function DelayPredictionPanel() {
   const [justReported, setJustReported] = useState<TransitLineCode | null>(null)
 
   const refreshCounts = useCallback(async () => {
-    const counts = await fetchReportCounts()
+    const counts = await fetchReportCounts(isAuthenticated)
     setReportCounts(counts)
-  }, [])
+  }, [isAuthenticated])
 
   useEffect(() => {
     fetchIncidents().then(incidents => {
@@ -59,7 +61,7 @@ export function DelayPredictionPanel() {
     if (reporting) return
     setReporting(line)
     try {
-      await submitDelayReport(line, severity === 'none' ? 'minor' : severity)
+      await submitDelayReport(line, severity === 'none' ? 'minor' : severity, isAuthenticated)
       trackEvent('delay_reported', { from_station_id: line })
       await refreshCounts()
       setJustReported(line)
@@ -87,7 +89,7 @@ export function DelayPredictionPanel() {
         )}
       </CardHeader>
       <CardContent>
-        <p className="text-sm text-muted-foreground mb-3">No verified incident feed is connected. Community reports below are unverified.</p>
+        <p className="text-sm text-muted-foreground mb-3">No verified incident feed is connected. {isAuthenticated ? 'Community reports below are unverified.' : 'Showing reports saved on this device. Sign in to see shared delay reports.'}</p>
         {loading ? (
           <div className="space-y-3">
             {[...Array(4)].map((_, i) => (

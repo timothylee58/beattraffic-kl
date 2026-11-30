@@ -33,11 +33,15 @@ export function Replanner() {
   const [answer, setAnswer] = useState<ReplanAnswer | null>(null);
   const [selected, setSelected] = useState(0);
 
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   useEffect(() => {
+    let cancelled = false;
+    setLoadError(null);
     // Independent: the notices list is optional and must not stop normal-service planning.
-    fetchNetwork().then(setNetwork).catch((e: Error) => setLoadError(e.message));
-    fetchNotices().then((c) => setNotices(c.notices)).catch(() => setNotices([]));
-  }, []);
+    fetchNetwork().then(n => { if (!cancelled) setNetwork(n); }).catch((e: Error) => { if (!cancelled) setLoadError(e.message); });
+    fetchNotices().then(c => { if (!cancelled) setNotices(c.notices); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [catalogAttempt]);
 
   const stations = useMemo(() => [...(network?.stations ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [network]);
   const blank = disruption === AUTO && !question.trim();
@@ -159,6 +163,7 @@ export function Replanner() {
         {loadError && (
           <p role="alert" className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> Could not load the network: {loadError}
+            <Button variant="outline" onClick={() => setCatalogAttempt(n => n + 1)}>Retry station catalogue</Button>
           </p>
         )}
       </section>

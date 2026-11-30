@@ -1,7 +1,11 @@
 import { createClient, type BlinkClient } from '@blinkdotnew/sdk';
 
+function publicSetting(value?: string) {
+  return value?.trim().replace(/^(['"])(.*)\1$/, '$2');
+}
+
 function getProjectId(): string {
-  const envId = process.env.NEXT_PUBLIC_BLINK_PROJECT_ID;
+  const envId = publicSetting(process.env.NEXT_PUBLIC_BLINK_PROJECT_ID);
   if (envId) return envId;
   const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
   const match = hostname.match(/^([^.]+)\.sites\.blink\.new$/);
@@ -18,6 +22,6 @@ type TableName = 'tickets' | 'stations' | 'leaderboard' | 'saved_commutes' | 'de
  */
 export const blink = createClient({
   projectId: getProjectId(),
-  publishableKey: process.env.NEXT_PUBLIC_BLINK_PUBLISHABLE_KEY as string,
+  publishableKey: publicSetting(process.env.NEXT_PUBLIC_BLINK_PUBLISHABLE_KEY) as string,
   auth: { mode: 'headless' },
 }) as Omit<BlinkClient, 'db'> & { db: BlinkClient['db'] & Record<TableName, Table> };

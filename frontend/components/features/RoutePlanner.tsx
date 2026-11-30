@@ -43,6 +43,7 @@ export function RoutePlanner() {
   const [nearbyEvents, setNearbyEvents] = useState<KLEvent[]>([])
   const [fareSummary, setFareSummary] = useState<FareSummary | null>(null)
   const [isOffline, setIsOffline] = useState(false)
+  const [canRetryStations, setCanRetryStations] = useState(false)
   const [stationMessage, setStationMessage] = useState('Loading station catalogue…')
   const [alternatives, setAlternatives] = useState<AlternativeRoute[]>([])
   const [calculating, setCalculating] = useState(false)
@@ -65,9 +66,13 @@ export function RoutePlanner() {
     loadStations()
   }, [])
 
-  const loadStations = async () => {
+  const loadStations = async (force = false) => {
     setStationsLoading(true)
-    const catalog = await fetchStationCatalog()
+    const catalog = await fetchStationCatalog(force)
+    setCanRetryStations(catalog.source !== 'network')
+    const valid = new Set(catalog.stations.map(s => s.id))
+    setFrom(current => valid.has(current) ? current : '')
+    setTo(current => valid.has(current) ? current : '')
     setStations(catalog.stations)
     setStationMessage(catalogDescription(catalog))
     setStationsLoading(false)
@@ -166,7 +171,13 @@ export function RoutePlanner() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          <p role="status" className="text-sm text-muted-foreground">{stationMessage}</p>
+          <p role="status" className="text-sm text-muted-foreground">{stationsLoading ? 'Loading station catalogue…' : stationMessage}</p>
+          {canRetryStations && (
+            <Button variant="outline" disabled={stationsLoading || buying} onClick={() => { invalidate(); void loadStations(true) }}>
+              Retry station catalogue
+            </Button>
+          )}
+          <a className="inline-block font-medium text-primary underline" href="/replan">Journey replanner</a>
           <p className="text-sm text-muted-foreground">Fares and caps are illustrative estimates. Demo tickets are not valid for travel; no payment is taken.</p>
           <div className="grid md:grid-cols-[1fr_auto_1fr] items-end gap-4">
             <div className="space-y-2">
