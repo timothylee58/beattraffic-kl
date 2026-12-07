@@ -42,9 +42,10 @@ function writeLocal(reports: DelayReport[]) {
 export async function submitDelayReport(
   line: TransitLineCode,
   severity: DelayReport['severity'],
-  includeShared = true,
+  userId?: string,
 ): Promise<void> {
-  const report: Omit<DelayReport, 'id'> = {
+  const report: DelayReport = {
+    id: crypto.randomUUID(),
     line,
     severity,
     reported_at: new Date().toISOString(),
@@ -52,14 +53,13 @@ export async function submitDelayReport(
 
   // Optimistic local write first (always works)
   const local = readLocal()
-  const localEntry: DelayReport = { ...report, id: `local_${Date.now()}` }
-  writeLocal([...local, localEntry])
+  writeLocal([...local, report])
 
-  if (!includeShared) return
+  if (!userId) return
 
   // Attempt DB write (best-effort; fails silently when table absent)
   try {
-    await blink.db.delay_reports.create(report)
+    await blink.db.delay_reports.create({ ...report, user_id: userId })
   } catch {
     // DB table not yet provisioned — local fallback is sufficient
   }

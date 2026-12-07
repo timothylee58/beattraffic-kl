@@ -71,14 +71,14 @@ describe("leaderboard", () => {
 describe("delay reports", () => {
   it("writes the report itself (not wrapped in { data })", async () => {
     tables.delay_reports.create.mockResolvedValue({});
-    await submitDelayReport("MRT_KAJANG", "minor");
+    await submitDelayReport("MRT_KAJANG", "minor", "rider-1");
     const arg = tables.delay_reports.create.mock.calls[0]?.[0];
-    expect(arg).toMatchObject({ line: "MRT_KAJANG", severity: "minor" });
+    expect(arg).toMatchObject({ line: "MRT_KAJANG", severity: "minor", user_id: "rider-1" });
     expect(arg).not.toHaveProperty("data");
   });
 
   it("keeps guest reports on this device without querying the private table", async () => {
-    await submitDelayReport("MRT_KAJANG", "minor", false);
+    await submitDelayReport("MRT_KAJANG", "minor");
     await expect(fetchReportCounts(false)).resolves.toEqual({ MRT_KAJANG: 1 });
     expect(tables.delay_reports.create).not.toHaveBeenCalled();
     expect(tables.delay_reports.list).not.toHaveBeenCalled();

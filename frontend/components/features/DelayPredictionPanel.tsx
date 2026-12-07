@@ -32,7 +32,7 @@ function TrendIcon({ trend }: { trend: LineDelayPrediction['trend'] }) {
 }
 
 export function DelayPredictionPanel() {
-  const { isAuthenticated } = useAuth()
+  const { user, isAuthenticated } = useAuth()
   const [predictions, setPredictions] = useState<LineDelayPrediction[]>([])
   const [loading, setLoading] = useState(true)
   const [reportCounts, setReportCounts] = useState<ReportCounts>({})
@@ -61,7 +61,7 @@ export function DelayPredictionPanel() {
     if (reporting) return
     setReporting(line)
     try {
-      await submitDelayReport(line, severity === 'none' ? 'minor' : severity, isAuthenticated)
+      await submitDelayReport(line, severity === 'none' ? 'minor' : severity, user?.id)
       trackEvent('delay_reported', { from_station_id: line })
       await refreshCounts()
       setJustReported(line)
