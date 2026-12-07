@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { ComponentType } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -43,6 +43,8 @@ type Tab = 'planner' | 'tickets' | 'scanner' | 'assistant' | 'commutes' | 'passp
 export function HomePage() {
   const { t } = useLanguage()
   const { sendMessage } = useAgent()
+  const [interactive, setInteractive] = useState(false)
+  useEffect(() => { setInteractive(true) }, [])
   const [activeTab, setActiveTab] = useState<Tab>('planner')
   // The legacy status endpoint generated random observations; do not present it as a live feed.
   const lineStatus: LineStatus[] = []
@@ -95,6 +97,8 @@ export function HomePage() {
             ]).map(tab => (
               <Button
                 key={tab.id}
+                disabled={!interactive}
+                aria-pressed={activeTab === tab.id}
                 variant={activeTab === tab.id ? 'default' : 'ghost'}
                 onClick={() => setActiveTab(tab.id)}
                 className={`rounded-lg h-11 px-5 font-bold transition-all ${activeTab === tab.id ? 'shadow-[0_0_20px_-4px_hsl(var(--primary))]' : ''}`}
