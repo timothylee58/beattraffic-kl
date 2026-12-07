@@ -1,0 +1,12 @@
+/* Compile BoardUI v4 tokens alongside the existing v3 site, without a second reset. */
+@layer theme;
+@import "tailwindcss-v4/theme.css" layer(theme);
+@import "./theme.css";
+@import "./typography.css";
+@source "../components/base/buttons/button.tsx";
+@source "../components/station-board.tsx";
+@source "../components/route-comparison.tsx";
+
+@scope (.board-ui) {
+  @tailwind utilities source(none);
+}

@@ -65,8 +65,8 @@ def test_reseeding_is_idempotent(seeded):
     seed_postgres(seeded)
     seed_postgres(seeded)
     with psycopg.connect(seeded) as conn:
-        assert conn.execute("select count(*) from graph_stations").fetchone()[0] == 66
-        assert conn.execute("select count(*) from graph_edges").fetchone()[0] == 87
+        assert conn.execute("select count(*) from graph_stations").fetchone()[0] == 67
+        assert conn.execute("select count(*) from graph_edges").fetchone()[0] == 88
 
 
 def test_empty_tables_fall_back_to_the_seed_graph(db, monkeypatch):
@@ -80,7 +80,7 @@ def test_empty_tables_fall_back_to_the_seed_graph(db, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", db)
     monkeypatch.setattr(build_graph, "_GRAPH", None)
     g = build_graph.get_graph()
-    assert g.version == build_graph.GRAPH_VERSION and len(g.stations) == 66  # seed, not an empty cached graph
+    assert g.version == build_graph.GRAPH_VERSION and len(g.stations) == 67  # seed, not an empty cached graph
 
 
 def test_pgvector_search_matches_the_in_memory_store(seeded):

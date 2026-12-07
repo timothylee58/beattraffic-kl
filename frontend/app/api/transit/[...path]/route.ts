@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 
 // Runtime proxy to the orchestration API. Only these fixed paths are forwarded, so this cannot be used as an
 // open proxy (SSRF): the upstream URL is built from a lookup, never from client-controlled text.
-const ALLOWED: Record<string, "GET" | "POST"> = { network: "GET", notices: "GET", replan: "POST" };
+const ALLOWED: Record<string, "GET" | "POST"> = { board: "GET", network: "GET", notices: "GET", replan: "POST" };
 const MAX_BODY_BYTES = 20_000;
 const UPSTREAM_TIMEOUT_MS = 25_000;
 

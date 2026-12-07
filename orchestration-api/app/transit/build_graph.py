@@ -7,7 +7,7 @@ from .network_seed import LINES, LINE_STATIONS, STATIONS, WALK_LINKS
 
 DWELL_MIN = 0.7
 TRACK_FACTOR = 1.25  # rail distance vs straight line
-GRAPH_VERSION = "seed-1"
+GRAPH_VERSION = "seed-2"
 
 
 @dataclass(frozen=True)

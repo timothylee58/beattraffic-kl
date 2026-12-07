@@ -9,7 +9,10 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "styles:board": "node node_modules/@tailwindcss/cli/dist/index.mjs -i styles/board.css -o styles/board.generated.css --minify",
+    "predev": "npm run styles:board",
+    "prebuild": "npm run styles:board"
   },
   "dependencies": {
     "@blinkdotnew/react": "^1.0.2",
@@ -43,6 +46,7 @@
     "@radix-ui/react-toggle-group": "^1.1.11",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@react-google-maps/api": "^2.20.8",
+    "@remixicon/react": "^4.9.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -57,6 +61,7 @@
     "next": "^15.5.29",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
+    "react-aria-components": "^1.23.0",
     "react-day-picker": "^9.13.0",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.71.1",
@@ -72,6 +77,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "1.61.1",
+    "@tailwindcss/cli": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.10",
@@ -86,6 +92,7 @@
     "postcss": "^8.5.32",
     "tailwindcss": "^3.4.19",
     "tailwindcss-animate": "^1.0.7",
+    "tailwindcss-v4": "npm:tailwindcss@^4.3.5",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"
   }

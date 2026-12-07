@@ -52,3 +52,10 @@ Remaining release gates:
 4. Run staging QA against the actual configured backend, authentication, database access controls and operator services, plus physical-device/Safari checks and the wider app workflows. This run used controlled network fixtures and mocked authenticated writes, and did not deploy or perform real purchases.
 
 The local browser tests intentionally block external services. A passing fixture test verifies frontend behavior; it does not verify a government feed, OTP deployment, Google Maps key, live Blink account, or production availability.
+
+The six-station board and route comparison integration test uses a running orchestration API.
+Start that service, then run `API_URL=http://127.0.0.1:8000 QA_TRANSIT_API=1 npm run test:e2e` against the production build.
+Each browser project opens all six station boards and compares Subang Jaya to TRX.
+The Rapid Rail board refreshes the public GTFS archive daily. During a feed outage it uses the last loaded timetable or the bundled Prasarana extract, subject to its service calendar.
+The bundled extract comes from data.gov.my (7 December 2026, CC BY 4.0). The board covers Rapid Rail services only.
+For installations using a PostgreSQL copy of the seed graph, run the existing `python -m scripts.seed_transit` procedure when upgrading the seed network to version 2.

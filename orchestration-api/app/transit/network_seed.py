@@ -36,6 +36,7 @@ STATIONS: dict[str, tuple[str, float, float, float]] = {
     "universiti": ("Universiti", 3.1146, 101.6618, 3),
     "taman_jaya": ("Taman Jaya", 3.1040, 101.6444, 3),
     "kelana_jaya": ("Kelana Jaya", 3.1129, 101.6044, 3),
+    "subang_jaya": ("Subang Jaya", 3.08466, 101.588127, 3),
     "putra_heights": ("Putra Heights", 2.9972, 101.5758, 3),
     "sentul_timur": ("Sentul Timur", 3.1856, 101.6995, 3),
     "sentul": ("Sentul", 3.1787, 101.6951, 3),
@@ -94,7 +95,7 @@ LINE_STATIONS: dict[str, list[str]] = {
     "LRT_KELANA_JAYA": [
         "gombak", "wangsa_maju", "setiawangsa", "dato_keramat", "ampang_park", "klcc", "kampung_baru",
         "dang_wangi", "masjid_jamek", "pasar_seni", "kl_sentral", "bangsar", "universiti", "taman_jaya",
-        "kelana_jaya", "putra_heights",
+        "kelana_jaya", "subang_jaya", "putra_heights",
     ],
     "LRT_AMPANG": [
         "sentul_timur", "sentul", "titiwangsa", "pwtc", "sultan_ismail", "bandaraya", "masjid_jamek",

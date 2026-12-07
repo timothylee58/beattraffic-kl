@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from app.agent.graph import run_agent
 from app.agent.state import AgentRequest
 from app.rag.seed_notices import SEED_NOTICES
+from app.transit.board import station_boards
 from app.transit.gate_signals import get_gate_store
 from mcp_server.gateway import ToolGateway
 
@@ -163,3 +164,8 @@ async def ingest_gate_signals(payload: dict, request: Request) -> dict:
 async def gate_signals_status() -> dict:
     """Feed freshness only (counts and age): no per-station readings are exposed."""
     return {"enabled": bool(os.getenv("GATE_FEED_TOKEN")), **get_gate_store().stats()}
+
+
+@router.get("/board")
+def board():
+    return station_boards()

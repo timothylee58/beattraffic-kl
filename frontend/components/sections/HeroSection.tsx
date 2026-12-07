@@ -1,6 +1,7 @@
 "use client"
 
 import { Info, MapPinned, Search, Sparkles } from 'lucide-react'
+import { ButtonLink } from "@/components/base/buttons/button"
 import { motion } from 'framer-motion'
 import { Button } from '../ui/button'
 import { RailBackdrop } from '../decor/RailBackdrop'
@@ -84,6 +85,7 @@ export function HeroSection({ onPlanRoute }: HeroSectionProps) {
               transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
               className="flex flex-col sm:flex-row flex-wrap gap-3 justify-center lg:justify-start pt-1"
             >
+              <ButtonLink className="board-ui" href="/board" variant="secondary">Station board</ButtonLink>
               <MotionButton>
                 <Button
                   className="w-full sm:w-auto bg-accent hover:bg-accent/90 text-accent-foreground font-bold px-6 shadow-[0_0_30px_-5px_hsl(var(--accent))] hover:shadow-[0_0_45px_-5px_hsl(var(--accent))] transition-shadow"

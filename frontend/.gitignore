@@ -8,3 +8,5 @@ next-env.d.ts
 
 playwright-report
 test-results
+
+/styles/board.generated.css

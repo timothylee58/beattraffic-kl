@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ButtonLink } from "@/components/base/buttons/button"
+import { pilotStation } from "@/lib/pilot-stations"
 import { StationIntelligence } from '@/components/features/StationIntelligence'
 import { fetchStationCatalog, findStation, catalogDescription, type StationCatalog } from '@/lib/stationCatalog'
 import { predictCrowdLevel } from '@/lib/predictiveEngine'
@@ -41,6 +43,7 @@ export default function StationPage() {
       </div>
 
       <div className="container py-6">
+        {pilotStation(station?.id ?? stationId) && <ButtonLink className="board-ui" href={`/board?station=${station?.id ?? stationId}`} variant="secondary">Scheduled departures</ButtonLink>}
         {catalog && <p role="status" className="mb-4 text-sm text-muted-foreground">{catalogDescription(catalog)}</p>}
         {!catalog ? <p role="status">Loading station…</p> : station ? (
           <StationIntelligence
