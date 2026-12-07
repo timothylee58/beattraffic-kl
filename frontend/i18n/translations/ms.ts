@@ -71,6 +71,7 @@ export const ms: Translations = {
     validate: 'Sahkan',
     validating: 'Mengesahkan tiket…',
     ocrProcessing: 'Membaca imej dengan visi AI…',
+    demoTicket: 'Tiket demo tidak sah untuk perjalanan.',
     validTicket: 'Tiket Sah',
     ocrComplete: 'Teks diekstrak',
     failed: 'Imbasan gagal',

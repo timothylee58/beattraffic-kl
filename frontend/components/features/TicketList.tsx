@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Ticket, LogIn } from 'lucide-react';
 import { Card, CardContent } from '../ui/card';
 import { Button } from '../ui/button';
+import { blinkRow } from '@/lib/blinkRow'
 import { blink } from '../../lib/blink';
 import { useAuth } from '../../hooks/useAuth';
 import QRCode from 'react-qr-code';
@@ -15,7 +16,7 @@ interface TicketData {
   to_station_id: string;
   fare: number;
   status: string;
-  qr_code: string;
+  qr_code?: string;
   created_at: string;
   from_name?: string;
   to_name?: string;
@@ -23,22 +24,26 @@ interface TicketData {
 
 export function TicketList() {
   const { user } = useAuth();
+  return <RiderTickets key={user?.id} userId={user?.id} />;
+}
+
+function RiderTickets({ userId }: { userId?: string }) {
   const [tickets, setTickets] = useState<TicketData[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchTickets = useCallback(async () => {
-    if (!user) return;
+    if (!userId) return;
     setLoading(true);
     setError(null);
     try {
       const [data, catalog] = await Promise.all([
-        blink.db.tickets.list({ where: { user_id: user.id }, orderBy: { created_at: 'desc' } }),
+        blink.db.tickets.list({ where: { user_id: userId }, orderBy: { created_at: 'desc' } }),
         fetchStationCatalog(),
       ]);
       const stationMap = new Map(catalog.stations.map(s => [s.id, s.name]));
       setTickets(
-        (data as TicketData[]).map(ticket => ({
+        data.map(blinkRow<TicketData>).map(ticket => ({
           ...ticket,
           from_name: stationMap.get(ticket.from_station_id) ?? ticket.from_station_id,
           to_name: stationMap.get(ticket.to_station_id) ?? ticket.to_station_id,
@@ -50,13 +55,13 @@ export function TicketList() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     fetchTickets();
   }, [fetchTickets]);
 
-  if (!user) {
+  if (!userId) {
     return (
       <Card className="bg-secondary/20 border-dashed border-2">
         <CardContent className="flex flex-col items-center justify-center py-12 text-center space-y-4">
@@ -136,7 +141,7 @@ export function TicketList() {
 
                 <div className="w-32 bg-secondary flex flex-col items-center justify-center p-4 gap-2 border-l">
                   <div className="bg-white p-1 rounded shadow-sm">
-                    <QRCode value={ticket.qr_code} size={64} />
+                    {ticket.qr_code ? <QRCode value={ticket.qr_code} size={64} /> : <span>QR unavailable</span>}
                   </div>
                   <p className="text-[10px] font-mono text-muted-foreground truncate w-full text-center">
                     {ticket.id}

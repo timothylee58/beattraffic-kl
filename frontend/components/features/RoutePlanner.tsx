@@ -6,6 +6,7 @@ import { Button } from '../ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import { AlternativeRoutePanel } from './AlternativeRoutePanel'
+import { blinkRow } from '@/lib/blinkRow'
 import { blink } from '../../lib/blink'
 import { useAuth } from '../../hooks/useAuth'
 import { fetchIncidents } from '../../lib/dosmApi'
@@ -24,8 +25,8 @@ import { toast } from 'react-hot-toast'
 
 interface TicketRecord { created_at?: string; fare?: number }
 
-const spend = (tickets: unknown[], since: Date) =>
-  (tickets as TicketRecord[])
+const spend = (tickets: TicketRecord[], since: Date) =>
+  tickets
     .filter(t => new Date(t.created_at ?? 0) >= since)
     .reduce((sum, t) => sum + (t.fare ?? 0), 0)
 
@@ -90,7 +91,8 @@ export function RoutePlanner() {
     try {
       let spentToday = 0, spentThisWeek = 0
       if (user) {
-        const tickets = await blink.db.tickets.list({ where: { user_id: user.id } })
+        const rows = await blink.db.tickets.list({ where: { user_id: user.id } })
+        const tickets = rows.map(blinkRow<TicketRecord>)
         const windows = klSpendWindows()
         spentToday = spend(tickets, windows.today)
         spentThisWeek = spend(tickets, windows.week)

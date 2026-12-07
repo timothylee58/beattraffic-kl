@@ -33,7 +33,7 @@ async function calculate() {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Create demo ticket' })).not.toBeDisabled())
 }
 it('reads SDK arrays, enforces the weekly balance and saves only a demo ticket', async () => {
-  mocks.list.mockResolvedValue([{ fare: 24.5, created_at: new Date(Date.now() - 86400000).toISOString() }])
+  mocks.list.mockResolvedValue([{ fare: 24.5, createdAt: new Date(Date.now() - 86400000).toISOString() }])
   await selectJourney(); await calculate()
   expect(mocks.list).toHaveBeenCalledWith({ where: { user_id: 'u1' } })
   fireEvent.click(screen.getByRole('button', { name: 'Create demo ticket' }))
@@ -99,7 +99,7 @@ it('prevents duplicate demo writes while saving', async () => {
   await act(async () => resolve())
 })
 it('applies the weekly cap when selecting an alternative', async () => {
-  mocks.list.mockResolvedValue([{ fare: 24.5, created_at: new Date(Date.now() - 86400000).toISOString() }])
+  mocks.list.mockResolvedValue([{ fare: 24.5, createdAt: new Date(Date.now() - 86400000).toISOString() }])
   mocks.routes.mockResolvedValue([{ id: 'r1', label: 'Via interchange', mode: 'rail', duration: 20, transfers: 1, reliability: 0, via: ['X'], fare: 9 }])
   await selectJourney(); await calculate()
   fireEvent.click(screen.getByRole('button', { name: /^Select$/ }))

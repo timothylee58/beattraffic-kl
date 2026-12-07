@@ -69,6 +69,7 @@ export const zh: Translations = {
     validate: '验证',
     validating: '正在验证车票…',
     ocrProcessing: 'AI 视觉正在读取图片…',
+    demoTicket: '演示车票不能用于乘车。',
     validTicket: '车票有效',
     ocrComplete: '文字已提取',
     failed: '扫描失败',

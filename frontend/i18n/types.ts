@@ -81,6 +81,7 @@ export interface Translations {
     validate: string
     validating: string
     ocrProcessing: string
+    demoTicket: string
     validTicket: string
     ocrComplete: string
     failed: string

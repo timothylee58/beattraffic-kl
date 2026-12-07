@@ -5,18 +5,11 @@ import { Camera, CameraOff, CheckCircle2, XCircle, Ticket, AlertTriangle } from 
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
-import { blink } from '../../lib/blink'
+import { lookupTicket, type ScannedTicket } from '@/lib/ticketValidation'
 import { useAuth } from '../../hooks/useAuth'
 
 type ScanState = 'idle' | 'camera' | 'manual' | 'validating' | 'valid' | 'invalid'
 
-interface TicketResult {
-  id: string
-  from_station_id: string
-  to_station_id: string
-  fare: number
-  status: string
-}
 
 declare class BarcodeDetector {
   constructor(options: { formats: string[] })
@@ -36,7 +29,7 @@ export function QRScanner() {
   const [scanState, setScanState] = useState<ScanState>('idle')
   const [manualCode, setManualCode] = useState('')
   const [cameraError, setCameraError] = useState<string | null>(null)
-  const [ticketResult, setTicketResult] = useState<TicketResult | null>(null)
+  const [ticketResult, setTicketResult] = useState<ScannedTicket | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const stopCamera = () => {
@@ -77,15 +70,13 @@ export function QRScanner() {
     setScanState('validating')
     setTicketResult(null)
     setErrorMsg(null)
-    if (qrValue.startsWith('DEMO-')) {
-      setErrorMsg('Demo tickets are not valid for travel.'); setScanState('invalid'); return
-    }
     try {
-      const matches = await blink.db.tickets.list({ where: { qr_code: qrValue } })
-      if ((matches[0] as TicketResult | undefined)?.status === 'demo') {
-        setErrorMsg('Demo tickets are not valid for travel.'); setScanState('invalid')
-      } else if (matches.length > 0) {
-        setTicketResult(matches[0] as TicketResult)
+      const ticket = await lookupTicket(qrValue)
+      if (ticket === 'demo') {
+        setErrorMsg('Demo tickets are not valid for travel.')
+        setScanState('invalid')
+      } else if (ticket) {
+        setTicketResult(ticket)
         setScanState('valid')
       } else {
         setErrorMsg('No ticket found for this QR code.')

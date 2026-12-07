@@ -20,14 +20,16 @@ beforeEach(() => {
 describe("saved commutes", () => {
   const row = { id: "c1", label: "Work", from_station_id: "a", from_name: "A", to_station_id: "b", to_name: "B", created_at: "2026-01-01" };
 
+  const sdkRow = { id: "c1", label: "Work", fromStationId: "a", fromName: "A", toStationId: "b", toName: "B", createdAt: "2026-01-01" };
+
   it("lists the rows the SDK returns", async () => {
-    tables.saved_commutes.list.mockResolvedValue([row]);
+    tables.saved_commutes.list.mockResolvedValue([sdkRow]);
     await expect(listSavedCommutes("u1")).resolves.toEqual([row]);
     expect(tables.saved_commutes.list).toHaveBeenCalledWith({ where: { user_id: "u1" }, orderBy: { created_at: "desc" } });
   });
 
   it("returns the created record, not undefined", async () => {
-    tables.saved_commutes.create.mockResolvedValue(row);
+    tables.saved_commutes.create.mockResolvedValue(sdkRow);
     const saved = await saveCommute({ label: "Work", from_station_id: "a", from_name: "A", to_station_id: "b", to_name: "B" }, "u1");
     expect(saved).toEqual(row);
   });
@@ -38,11 +40,16 @@ describe("saved commutes", () => {
     expect(tables.saved_commutes.delete).toHaveBeenCalledWith("c1");
   });
 
-  it("falls back to local storage when the database call fails", async () => {
+  it("keeps signed-in failures out of the shared device store", async () => {
+    const commute = { label: "Work", from_station_id: "a", from_name: "A", to_station_id: "b", to_name: "B" };
+    const guestRow = await saveCommute(commute);
     tables.saved_commutes.create.mockRejectedValue(new Error("offline"));
-    const saved = await saveCommute({ label: "Work", from_station_id: "a", from_name: "A", to_station_id: "b", to_name: "B" }, "u1");
     tables.saved_commutes.list.mockRejectedValue(new Error("offline"));
-    await expect(listSavedCommutes("u1")).resolves.toEqual([saved]);
+    tables.saved_commutes.delete.mockRejectedValue(new Error("offline"));
+    await expect(saveCommute(commute, "u1")).rejects.toThrow("offline");
+    await expect(listSavedCommutes("u2")).rejects.toThrow("offline");
+    await expect(deleteSavedCommute(guestRow.id, "u1")).rejects.toThrow("offline");
+    await expect(listSavedCommutes()).resolves.toEqual([guestRow]);
   });
 });
 
@@ -84,10 +91,19 @@ describe("delay reports", () => {
     expect(tables.delay_reports.list).not.toHaveBeenCalled();
   });
 
-  it("merges database rows with local ones", async () => {
+  it("returns shared SDK timestamps and excludes guest-only reports", async () => {
     const recent = new Date().toISOString();
-    tables.delay_reports.list.mockResolvedValue([{ id: "db1", line: "MONORAIL", severity: "severe", reported_at: recent }]);
-    const reports = await fetchActiveReports();
-    expect(reports.map(r => r.id)).toContain("db1");
+    await submitDelayReport("MRT_KAJANG", "minor");
+    tables.delay_reports.list.mockResolvedValue([
+      { id: "db1", line: "MONORAIL", severity: "severe", reportedAt: recent },
+      { id: "expired", line: "MONORAIL", severity: "minor", reportedAt: new Date(Date.now() - 31 * 60000).toISOString() },
+    ]);
+    await expect(fetchActiveReports()).resolves.toEqual([{ id: "db1", line: "MONORAIL", severity: "severe", reported_at: recent }]);
+  });
+
+  it("surfaces a failed shared write without counting it locally", async () => {
+    tables.delay_reports.create.mockRejectedValue(new Error("offline"));
+    await expect(submitDelayReport("MRT_KAJANG", "minor", "u1")).rejects.toThrow("offline");
+    await expect(fetchReportCounts(false)).resolves.toEqual({});
   });
 });

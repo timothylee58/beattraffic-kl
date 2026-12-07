@@ -12,7 +12,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { LanguageSwitcher } from './LanguageSwitcher'
 
 export function Navbar() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, loading } = useAuth()
   const { t } = useLanguage()
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -73,14 +73,14 @@ export function Navbar() {
                 <User className="h-4 w-4" />
                 <span className="text-sm font-medium max-w-[8rem] truncate">{user?.displayName || user?.email}</span>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => blink.auth.logout()}>
+              <Button variant="ghost" size="sm" aria-label={t.nav.logout} onClick={() => blink.auth.logout()}>
                 <LogOut className="h-4 w-4 sm:mr-2" />
                 <span className="hidden sm:inline">{t.nav.logout}</span>
               </Button>
             </div>
           ) : (
             <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-              <Button onClick={() => blink.auth.login()} className="bg-primary hover:bg-primary/90">
+              <Button disabled={loading} onClick={() => blink.auth.login()} className="bg-primary hover:bg-primary/90">
                 Sign In
               </Button>
             </motion.div>

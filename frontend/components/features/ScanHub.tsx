@@ -18,7 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
-import { blink } from '../../lib/blink'
+import { lookupTicket, type ScannedTicket } from '@/lib/ticketValidation'
 import { useAuth } from '../../hooks/useAuth'
 import { useAgent } from '../../contexts/AgentContext'
 import { extractTransitFromImage, insightFromQrTicket } from '../../lib/ocrService'
@@ -27,14 +27,6 @@ import { useLanguage } from '../../contexts/LanguageContext'
 
 type ScanState = 'idle' | 'camera' | 'manual' | 'ocr-processing' | 'validating' | 'valid' | 'invalid' | 'ocr-done'
 
-interface TicketResult {
-  id: string
-  from_station_id: string
-  to_station_id: string
-  fare: number
-  status: string
-  qr_code?: string
-}
 
 declare class BarcodeDetector {
   constructor(options: { formats: string[] })
@@ -62,7 +54,7 @@ export function ScanHub({ onAskAi }: ScanHubProps) {
   const [scanState, setScanState] = useState<ScanState>('idle')
   const [manualCode, setManualCode] = useState('')
   const [cameraError, setCameraError] = useState<string | null>(null)
-  const [ticketResult, setTicketResult] = useState<TicketResult | null>(null)
+  const [ticketResult, setTicketResult] = useState<ScannedTicket | null>(null)
   const [ocrInsight, setOcrInsight] = useState<ScanInsight | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -151,9 +143,11 @@ export function ScanHub({ onAskAi }: ScanHubProps) {
     setTicketResult(null)
     setErrorMsg(null)
     try {
-      const matches = await blink.db.tickets.list({ where: { qr_code: qrValue } })
-      if (matches.length > 0) {
-        const ticket = matches[0] as TicketResult
+      const ticket = await lookupTicket(qrValue)
+      if (ticket === 'demo') {
+        setErrorMsg(t.scanner.demoTicket)
+        setScanState('invalid')
+      } else if (ticket) {
         setTicketResult(ticket)
         pushInsight(insightFromQrTicket(ticket))
         setScanState('valid')

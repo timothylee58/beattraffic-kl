@@ -1,4 +1,5 @@
 import { blink } from './blink'
+import { blinkRow } from './blinkRow'
 import type { TransitLineCode } from './transitData'
 
 export interface DelayReport {
@@ -37,7 +38,7 @@ function writeLocal(reports: DelayReport[]) {
 
 /**
  * Submit a crowd-sourced delay report for a line.
- * Saves to Blink DB if available, falls back to localStorage.
+ * Signed-in riders share reports through Blink. Guest reports stay on this device.
  */
 export async function submitDelayReport(
   line: TransitLineCode,
@@ -51,48 +52,26 @@ export async function submitDelayReport(
     reported_at: new Date().toISOString(),
   }
 
-  // Optimistic local write first (always works)
-  const local = readLocal()
-  writeLocal([...local, report])
-
-  if (!userId) return
-
-  // Attempt DB write (best-effort; fails silently when table absent)
-  try {
+  if (userId) {
     await blink.db.delay_reports.create({ ...report, user_id: userId })
-  } catch {
-    // DB table not yet provisioned — local fallback is sufficient
+  } else {
+    writeLocal([...readLocal(), report])
   }
 }
 
-/**
- * Return active (< 30 min old) reports for all lines, or a specific line.
- * Merges DB results with local reports, deduplicates by id.
- */
 export async function fetchActiveReports(line?: TransitLineCode): Promise<DelayReport[]> {
-  const cutoffIso = new Date(Date.now() - EXPIRY_MS).toISOString()
-  let dbReports: DelayReport[] = []
-
-  try {
-    const where = line
-      ? { line, reported_at: { gte: cutoffIso } }
-      : { reported_at: { gte: cutoffIso } }
-    dbReports = (await blink.db.delay_reports.list({ where, orderBy: { reported_at: 'desc' } })) as DelayReport[]
-  } catch {
-    // DB unavailable — use local only
+  const cutoff = Date.now() - EXPIRY_MS
+  // The SDK double-encodes colons in filter values. Query the UTC date, then apply the exact window.
+  const date = new Date(cutoff).toISOString().slice(0, 10)
+  const where = { ...(line && { line }), reported_at: { gte: date } }
+  const limit = 100
+  const reports: DelayReport[] = []
+  for (let offset = 0; ; offset += limit) {
+    const rows = await blink.db.delay_reports.list({ where, orderBy: { reported_at: 'desc' }, limit, offset })
+    const recent = rows.map(blinkRow<DelayReport>).filter(row => Date.parse(row.reported_at) >= cutoff)
+    reports.push(...recent)
+    if (rows.length < limit || recent.length < rows.length) return reports
   }
-
-  const localReports = readLocal().filter(r => !line || r.line === line)
-
-  // Merge: prefer DB records; local records fill the gap
-  const dbIds = new Set(dbReports.map(r => r.id))
-  const merged = [
-    ...dbReports,
-    ...localReports.filter(r => !dbIds.has(r.id)),
-  ]
-
-  // Sort newest-first
-  return merged.sort((a, b) => new Date(b.reported_at).getTime() - new Date(a.reported_at).getTime())
 }
 
 /** Counts of active reports per line, for display in the panel. */

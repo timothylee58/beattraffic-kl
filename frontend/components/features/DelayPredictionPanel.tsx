@@ -9,6 +9,7 @@ import type { LineDelayPrediction } from '../../lib/delayPrediction'
 import { submitDelayReport, fetchReportCounts, type ReportCounts } from '../../lib/delayReports'
 import type { TransitLineCode } from '../../lib/transitData'
 import { useAuth } from '../../hooks/useAuth'
+import { toast } from 'react-hot-toast'
 import { trackEvent } from '../../lib/analytics'
 
 const SEVERITY_COLORS = {
@@ -32,16 +33,22 @@ function TrendIcon({ trend }: { trend: LineDelayPrediction['trend'] }) {
 }
 
 export function DelayPredictionPanel() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [predictions, setPredictions] = useState<LineDelayPrediction[]>([])
   const [loading, setLoading] = useState(true)
   const [reportCounts, setReportCounts] = useState<ReportCounts>({})
+  const [sharedUnavailable, setSharedUnavailable] = useState(false)
   const [reporting, setReporting] = useState<TransitLineCode | null>(null)
   const [justReported, setJustReported] = useState<TransitLineCode | null>(null)
 
   const refreshCounts = useCallback(async () => {
-    const counts = await fetchReportCounts(isAuthenticated)
-    setReportCounts(counts)
+    try {
+      setReportCounts(await fetchReportCounts(isAuthenticated))
+      setSharedUnavailable(false)
+    } catch {
+      setReportCounts({})
+      setSharedUnavailable(true)
+    }
   }, [isAuthenticated])
 
   useEffect(() => {
@@ -66,6 +73,8 @@ export function DelayPredictionPanel() {
       await refreshCounts()
       setJustReported(line)
       setTimeout(() => setJustReported(null), 3000)
+    } catch {
+      toast.error('Could not submit your delay report. Please try again.')
     } finally {
       setReporting(null)
     }
@@ -89,7 +98,7 @@ export function DelayPredictionPanel() {
         )}
       </CardHeader>
       <CardContent>
-        <p className="text-sm text-muted-foreground mb-3">No verified incident feed is connected. {isAuthenticated ? 'Community reports below are unverified.' : 'Showing reports saved on this device. Sign in to see shared delay reports.'}</p>
+        <p className="text-sm text-muted-foreground mb-3">No verified incident feed is connected. {isAuthenticated ? (sharedUnavailable ? 'Shared reports are temporarily unavailable.' : 'Community reports below are unverified.') : 'Showing reports saved on this device. Sign in to see shared delay reports.'}</p>
         {loading ? (
           <div className="space-y-3">
             {[...Array(4)].map((_, i) => (
@@ -129,7 +138,7 @@ export function DelayPredictionPanel() {
                 <div className="flex items-center justify-between pt-1 border-t border-black/5">
                   <button
                     onClick={() => handleReport(p.line, p.severity)}
-                    disabled={reporting === p.line || justReported === p.line}
+                    disabled={authLoading || reporting !== null || justReported === p.line}
                     className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Flag className="h-3 w-3" />

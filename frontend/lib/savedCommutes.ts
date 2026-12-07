@@ -1,4 +1,5 @@
 import { blink } from './blink'
+import { blinkRow } from './blinkRow'
 
 export interface SavedCommute {
   id: string
@@ -25,50 +26,31 @@ function localSave(items: SavedCommute[]) {
 }
 
 export async function listSavedCommutes(userId?: string): Promise<SavedCommute[]> {
-  if (userId) {
-    try {
-      const rows = await blink.db.saved_commutes.list({
-        where: { user_id: userId },
-        orderBy: { created_at: 'desc' },
-      })
-      return rows as unknown as SavedCommute[]
-    } catch {
-      // fall through to local
-    }
-  }
-  return localLoad()
+  if (!userId) return localLoad()
+  const rows = await blink.db.saved_commutes.list({
+    where: { user_id: userId },
+    orderBy: { created_at: 'desc' },
+  })
+  return rows.map(blinkRow<SavedCommute>)
 }
 
 export async function saveCommute(
   commute: Omit<SavedCommute, 'id' | 'created_at'>,
   userId?: string
 ): Promise<SavedCommute> {
-  const now = new Date().toISOString()
+  const item = { ...commute, id: crypto.randomUUID(), created_at: new Date().toISOString() }
   if (userId) {
-    try {
-      const created = await blink.db.saved_commutes.create({
-        ...commute,
-        user_id: userId,
-        created_at: now,
-      })
-      return created as unknown as SavedCommute
-    } catch {
-      // fall through to local
-    }
+    const created = await blink.db.saved_commutes.create({ ...item, user_id: userId })
+    return blinkRow<SavedCommute>(created)
   }
-  const item: SavedCommute = { ...commute, id: crypto.randomUUID(), created_at: now }
   localSave([item, ...localLoad()])
   return item
 }
 
 export async function deleteSavedCommute(id: string, userId?: string): Promise<void> {
   if (userId) {
-    try {
-      await blink.db.saved_commutes.delete(id)
-      return
-    } catch {
-      // fall through
-    }
+    await blink.db.saved_commutes.delete(id)
+    return
   }
   localSave(localLoad().filter(c => c.id !== id))
 }

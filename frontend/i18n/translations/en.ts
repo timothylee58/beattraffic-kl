@@ -70,6 +70,7 @@ export const en: Translations = {
     validate: 'Validate',
     validating: 'Validating ticket…',
     ocrProcessing: 'Reading image with AI vision…',
+    demoTicket: 'Demo tickets are not valid for travel.',
     validTicket: 'Valid Ticket',
     ocrComplete: 'Text extracted',
     failed: 'Scan failed',

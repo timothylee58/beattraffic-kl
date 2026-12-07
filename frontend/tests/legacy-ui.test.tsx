@@ -9,6 +9,8 @@ vi.mock("@/lib/blink", () => ({
 
 import { AlternativeRoutePanel } from "@/components/features/AlternativeRoutePanel";
 import { QRScanner } from "@/components/features/QRScanner";
+import { ScanHub } from "@/components/features/ScanHub";
+import { AgentProvider } from "@/contexts/AgentContext";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { LineIntelligenceSection } from "@/components/sections/LineIntelligenceSection";
 import { LanguageProvider, useLanguage } from "@/contexts/LanguageContext";
@@ -76,7 +78,7 @@ describe("QR ticket validation", () => {
   }
 
   it("accepts a ticket the database returns", async () => {
-    tickets.list.mockResolvedValue([{ id: "T-1", from_station_id: "a", to_station_id: "b", fare: 3.2, status: "active", qr_code: "RAPIDKL-T-1" }]);
+    tickets.list.mockResolvedValue([{ id: "T-1", fromStationId: "a", toStationId: "b", fare: 3.2, status: "active", qr_code: "RAPIDKL-T-1" }]);
     await validate("RAPIDKL-T-1");
     expect(tickets.list).toHaveBeenCalledWith({ where: { qr_code: "RAPIDKL-T-1" } });
     expect(screen.queryByText(/no ticket found/i)).not.toBeInTheDocument();
@@ -93,5 +95,17 @@ describe("QR ticket validation", () => {
     tickets.list.mockResolvedValue([]);
     await validate("NOPE");
     expect(screen.getByText(/no ticket found/i)).toBeInTheDocument();
+  });
+});
+
+describe("homepage scanner", () => {
+  it.each(["DEMO-NOT-VALID-FOR-TRAVEL-123", "older-demo-code"])("rejects a demo QR (%s)", async code => {
+    tickets.list.mockResolvedValue([{ id: "d1", status: "demo" }]);
+    render(<LanguageProvider><AgentProvider><ScanHub /></AgentProvider></LanguageProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /enter code/i }));
+    fireEvent.change(screen.getByPlaceholderText(/RAPIDKL/), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: /^validate$/i }));
+    expect(await screen.findByText("Demo tickets are not valid for travel.")).toBeInTheDocument();
+    expect(tickets.list).toHaveBeenCalledTimes(code.startsWith("DEMO-") ? 0 : 1);
   });
 });
