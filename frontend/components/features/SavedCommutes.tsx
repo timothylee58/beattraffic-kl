@@ -5,6 +5,7 @@ import { Bell, BellOff, BookmarkPlus, Trash2, ArrowRight, LogIn } from 'lucide-r
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { Button } from '../ui/button'
 import { blink } from '../../lib/blink'
+import { fetchStationCatalog } from '@/lib/stationCatalog'
 import { useAuth } from '../../hooks/useAuth'
 import {
   listSavedCommutes,
@@ -51,10 +52,8 @@ export function SavedCommutes() {
 
   useEffect(() => {
     reload()
-    setNotifGranted(Notification.permission === 'granted')
-    blink.db.stations.list().then((rows) => {
-      setStations(rows as unknown as StationOption[])
-    }).catch(() => {})
+    setNotifGranted('Notification' in window && Notification.permission === 'granted')
+    void fetchStationCatalog().then(catalog => setStations(catalog.stations))
   }, [reload])
 
   useEffect(() => {

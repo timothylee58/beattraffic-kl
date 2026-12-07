@@ -5,7 +5,7 @@ import { BellRing, ChevronRight, Loader2, MapPin, TrainFront, X } from 'lucide-r
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
-import { blink } from '../../lib/blink'
+import { fetchStationCatalog } from '@/lib/stationCatalog'
 import { getStopSequence, type GtfsStop } from '../../lib/gtfsStatic'
 import { toast } from 'react-hot-toast'
 
@@ -31,7 +31,7 @@ export function GetOffNotification() {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
-    blink.db.stations.list().then((rows) => setStations(rows as unknown as Station[])).catch(() => {})
+    void fetchStationCatalog().then(catalog => setStations(catalog.stations))
   }, [])
 
   const clearTrip = useCallback(() => {
